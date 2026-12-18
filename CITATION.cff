@@ -4,6 +4,7 @@ type: software
 title: "Certified Exact Tanimoto Similarity Search"
 version: "1.0.0"
 date-released: "2026-12-18"
+doi: "10.5281/zenodo.25377407"
 license: MIT
 authors:
   - family-names: "Crick"

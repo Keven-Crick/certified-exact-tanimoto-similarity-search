@@ -1,5 +1,7 @@
 # Certified Exact Tanimoto Similarity Search
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25377407.svg)](https://doi.org/10.5281/zenodo.25377407) · **Zenodo (PDF + archive):** [10.5281/zenodo.25377407](https://zenodo.org/records/25377407) (Concept DOI: [10.5281/zenodo.25377406](https://doi.org/10.5281/zenodo.25377406)) · **Writeup:** [kevencrick.com/p/certified-exact-tanimoto-similarity-search/](https://kevencrick.com/p/certified-exact-tanimoto-similarity-search/)
+
 - **Author:** Keven Crick (Independent Researcher, `kevencrick@icloud.com`, ORCID: [0009-0005-1705-5205](https://orcid.org/0009-0005-1705-5205))
 - **Version:** `v1.0.0` (December 2026)
 - **License:** MIT License (see `LICENSE`; zero ChEMBL structures or derived fingerprints are redistributed, see `repro/DATA-LICENSES.md`)
