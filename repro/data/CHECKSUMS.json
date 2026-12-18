@@ -1,0 +1,13 @@
+{
+ "chembl_35_chemreps.txt.gz": "bb7835f5cd7ce2d7206d4e4596bc58bf0108eb1e1ac159e00ff0c120b9cc3f64",
+ "fps_all.npy": "113993138cac91134887dc98f2845c1bca3891e4249b016a72c16d0cbfcbcb31",
+ "split_rows.npz": "04802dc27c78b5b381432cb44d45db239b94b2797759470d9bf6f64bf8bea4a2",
+ "split_arrays": {
+  "adv_rows": "33e840e57445a5826a1c13a3f3837b4f6999c617e72079b190d62ed216ade94d",
+  "db_rows": "83ef976ddb786051781d61ebf5a614f7640a11635e18a19dd1d60068653656fb",
+  "dev_rows": "9a325e503ab210e092ba329bc6ca7486d2ca5fcb2e4ebcccddf1214a45750974",
+  "q_rows": "e5ba650340cdd174887d7eb9be5ceed5e2e55fb57dceed83a4eb524aa6d644b5"
+ },
+ "counts": {"smiles_rows": 2474590, "parsed": 2474576, "unparsable": 14, "database": 2473471, "test_queries": 1000, "dev_queries": 100, "densest_held_out": 5},
+ "fingerprints": "RDKit 2026.09.3 rdFingerprintGenerator.GetMorganGenerator(radius=2, fpSize=2048); uint64[N,32], bit b = word b//64, bit b%64; split seed 20261213"
+}

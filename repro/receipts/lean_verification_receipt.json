@@ -1,0 +1,56 @@
+{
+  "author": "Keven Crick",
+  "exit_code": 0,
+  "flags": [
+    "-j",
+    "1",
+    "-M",
+    "2048",
+    "-D",
+    "maxHeartbeats=400000"
+  ],
+  "forbidden_tokens_in_code": [],
+  "lean_bin_sha256_reference": {
+    "x86_64": "d42bdbe506509e88ecadfef183c0df6f55ddb4dd0c7a9933cb224000c0688490"
+  },
+  "lean_version": "4.37.0",
+  "modules": [
+    {
+      "errors_count": 0,
+      "file": "repro/lean/CertifiedTanimoto.lean",
+      "readout_checks": "84/84 PASS",
+      "role": "soundness (zero false negatives)",
+      "sha256": "72063c45c2de315a324a1443ed4f61b13305b2a0147cfa47b7d48d3ba8377bcf",
+      "theorems_audited": 18,
+      "warnings_count": 0
+    },
+    {
+      "errors_count": 0,
+      "file": "repro/lean/CertifiedTanimotoGrounding.lean",
+      "readout_checks": "35/35 PASS",
+      "role": "definition grounding and concrete pruning witnesses",
+      "sha256": "ac54ae8f5c9f36bbfe5126904b9441fa3b52fc7997fc0838bd44c25301df89f7",
+      "theorems_audited": 21,
+      "warnings_count": 0
+    },
+    {
+      "errors_count": 0,
+      "file": "repro/lean/CertifiedTanimotoPlaneContract.lean",
+      "readout_checks": "32/32 PASS",
+      "role": "all-width and all-size specification contracts including maxScore_ge_both",
+      "sha256": "0a205f21dc04293129db60b12d2520cae124a25ceb60abccd4f4a4d2d0887ef6",
+      "theorems_audited": 18,
+      "warnings_count": 0
+    }
+  ],
+  "nonstandard_axioms": [],
+  "orcid": "0009-0005-1705-5205",
+  "schema": "certified_tanimoto.lean_verification_receipt.v1.0.0",
+  "standard_axioms_allowed": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "theorems_verified_count": 57,
+  "verdict": "PASS"
+}

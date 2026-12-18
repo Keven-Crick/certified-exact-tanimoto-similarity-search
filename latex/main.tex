@@ -1,0 +1,478 @@
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage[margin=0.85in,top=0.85in,bottom=0.88in,headheight=19pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{colortbl}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{xurl}
+\usepackage[
+  colorlinks=true,
+  linkcolor=NavyAccent,
+  citecolor=TealAccent,
+  urlcolor=NavyAccent,
+  pdftitle={Certified Exact Tanimoto Similarity Search},
+  pdfauthor={Keven Crick},
+  pdfsubject={Exact Tanimoto Similarity Search, XOR-Fold Screening, ARM64 NEON, x86-64 AVX2, Lean 4 Verification}
+]{hyperref}
+\emergencystretch=2.4em
+
+% Cohesive colorblind-safe Okabe-Ito-derived palette
+\definecolor{NavyAccent}{HTML}{1B3B6F}
+\definecolor{TealAccent}{HTML}{0F766E}
+\definecolor{AmberAccent}{HTML}{B45309}
+\definecolor{CrimsonAccent}{HTML}{B91C1C}
+\definecolor{SlateText}{HTML}{334155}
+\definecolor{TintBlue}{HTML}{F0F5FA}
+\definecolor{TintRose}{HTML}{FEF2F2}
+\definecolor{RowShade}{HTML}{F8FAFC}
+
+% Section formatting
+\titleformat{\section}{\large\bfseries\color{NavyAccent}}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{SlateText}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\small\bfseries\color{SlateText}}{\thesubsubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{11pt plus 3pt minus 2pt}{4.5pt plus 1pt}
+\titlespacing*{\subsection}{0pt}{8pt plus 2pt minus 1pt}{3pt plus 1pt}
+
+% Captions
+\captionsetup{font=small,labelfont={bf,color=NavyAccent},skip=5pt}
+
+% Header & footer
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{SlateText}\textit{Certified Exact Tanimoto Similarity Search}}
+\fancyhead[R]{\footnotesize\color{SlateText}v1.0.0 --- December 2026}
+\fancyfoot[C]{\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{NavyAccent!35}\leaders\hrule height \headrulewidth\hfill}}
+
+% Theorem environments
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% Callout box
+\newtcolorbox{scopebox}[1]{
+  colback=TintBlue,
+  colframe=NavyAccent!70,
+  fonttitle=\bfseries\small,
+  title={#1},
+  left=8pt,right=8pt,top=5pt,bottom=5pt,
+  boxrule=0.6pt,arc=2pt
+}
+
+\begin{document}
+
+% Title block
+\thispagestyle{plain}
+\begin{center}
+  {\LARGE\bfseries\color{NavyAccent} Certified Exact Tanimoto Similarity Search}\\[10pt]
+  {\large\bfseries Keven Crick}\\[3pt]
+  {\small Independent Researcher \quad $\cdot$ \quad \texttt{kevencrick@icloud.com} \quad $\cdot$ \quad ORCID: \href{https://orcid.org/0009-0005-1705-5205}{\texttt{0009-0005-1705-5205}}}\\[4pt]
+  {\footnotesize Version \texttt{1.0.0} \quad $\cdot$ \quad December 18, 2026 \quad $\cdot$ \quad License: MIT}
+\end{center}
+\vspace{4pt}
+
+\begin{abstract}
+\noindent
+Exact Tanimoto similarity search over $2048$-bit molecular fingerprints is a core computational primitive in drug discovery and virtual screening. While popcount-band bounds (BitBound) and XOR-folding filters are well established in cheminformatics, standard implementations still stream full $256$-byte fingerprints per popcount bin and provide no machine-checked guarantee against subtle integer-rounding, SIMD-wraparound, or parallel-merge bugs. We present a systems realization and pure-core \texttt{Lean~4.37.0} verification of contiguous two-stage narrow XOR-fold screening planes ($16\,\mathrm{B}$ \texttt{bal128} or $32\,\mathrm{B}$ \texttt{bal256} stage~1 $\to$ $64\,\mathrm{B}$ \texttt{bal512} stage~2 $\to$ $256\,\mathrm{B}$ full row) inside a popcount-sorted arena with exact per-bin integer bounds, $16$-row ARM64 NEON and x86-64 AVX2 stage-1 kernels, and reduced-team-safe OpenMP merging. Fifty-seven audited theorems across three zero-\texttt{Mathlib} Lean~4 modules prove soundness (zero false negatives) alongside all-width specification-grounding contracts (\texttt{0}~\texttt{sorry}, \texttt{0}~\texttt{native\_decide}, standard axioms only). Evaluated on $2.47\text{M}$ ChEMBL~35 compounds across three $2048$-bit regimes, the certified engine achieves up to $15.14\times$ ($1\text{T}$) / $9.52\times$ ($4\text{T}$) speedup over BitBound on ARM64 Cortex-X925 NEON and up to $13.53\times$ ($1\text{T}$) on like-for-like x86-64 Zen~4 AVX2 (\texttt{zmm = 0} across all six tested binaries), with $0 / 141{,}500$ exactness mismatches (plus $0 / 47{,}400$ in thermally flagged handheld x86-64 $4\text{T}$ runs). Against \texttt{chemfp~5.2} on a $50{,}000$-row cache-resident subset, warm $1\text{T}$ queries reach $3.79\times$ ($k{=}10$, $32\,\mathrm{B}$) and $6.22\times$ ($T{\ge}0.7$, $16\,\mathrm{B}$). We report three negative results prominently: parity saturation causes slowdowns on $17.7\times$-denser RDKit topological fingerprints ($0.32\text{--}0.65\times$ at $T{\ge}0.7$, $<1\times$ at $k{=}100$); an adaptive per-query $16\,\mathrm{B}$/$32\,\mathrm{B}$ width selector is not demonstrated after accounting for dual-plane memory and calibration; and passive OpenMP wake-up overhead makes sub-millisecond cold $4\text{T}$ $50\text{k}$ calls slower than single-threaded \texttt{chemfp~5.2} ($0.65\text{--}0.84\times$).
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Exact Tanimoto (Jaccard) search over $2048$-bit binary molecular fingerprints---both threshold queries $\{d : T(q, d) \ge \tau\}$ and exact top-$k$ nearest-neighbor retrieval---remains memory-bandwidth-bound on modern CPUs at multi-million-compound scale~\cite{swamidass2007bounds,dalke2019chemfp}. Given a query fingerprint $q \in \{0,1\}^{2048}$ and a database row $d \in \{0,1\}^{2048}$ with popcounts $c_q = |q|$ and $c_d = |d|$, the Swamidass--Baldi popcount bound (BitBound) restricts candidate rows to popcount bins satisfying $\tau \le \min(c_q, c_d)/\max(c_q, c_d)$~\cite{swamidass2007bounds}. On $2.47\text{M}$ ChEMBL~35 Morgan radius-$2$ fingerprints~\cite{rogers2010ecfp,zdrazil2024chembl}, however, the median popcount is only $49$ (IQR $41\text{--}58$), so popcount-bin pruning alone still reads $42.7\%$--$98.0\%$ of all $256$-byte database rows for $k \in \{1, 10, 100\}$ ($604\,\mathrm{MB}$ raw footprint).
+
+XOR-folding lower bounds~\cite{baldi2008xor,nasr2010hashing} and multi-stage tree or compressed-plane filters~\cite{kristensen2010tree} reduce memory traffic by folding a $2048$-bit fingerprint into a narrow bit-vector via bitwise XOR across disjoint blocks. Because every XOR-folded bit preserves parity, the Hamming distance between folded vectors is an exact lower bound on the full Hamming distance, yielding a sound upper bound on $T(q, d)$ using $8\times$--$16\times$ fewer bytes per candidate. Yet two practical gaps persist in existing implementations:
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt,topsep=3pt]
+  \item \textbf{Formal soundness and specification grounding:} Hand-tuned C/SIMD screening code mixes integer cross-multiplication, unsigned $8$-bit SIMD popcount accumulation, dynamic top-$k$ threshold raising, and multi-threaded OpenMP slice merging. Even a $1$-bit rounding error or unsigned wraparound silently drops exact matches (false negatives), while ungrounded formal definitions can satisfy theorems vacuously.
+  \item \textbf{Empirical honesty across regimes and architectures:} Screening gains depend strongly on fingerprint density, query selectivity ($k$ and $\tau$), cache residency, and threading overhead. Reporting only sparse Morgan wins hides both the dense-fingerprint parity-saturation phase transition and sub-millisecond multi-threading overhead.
+\end{enumerate}
+
+\noindent
+\textbf{Contributions.} Building directly on BitBound~\cite{swamidass2007bounds,dalke2019chemfp} and XOR-folding~\cite{baldi2008xor,nasr2010hashing}, this work delivers:
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt,topsep=3pt]
+  \item \textbf{Two-stage contiguous narrow-plane SIMD engine (Section~\ref{sec:method}):} Popcount-sorted arenas storing contiguous $16\,\mathrm{B}$ (\texttt{bal128}) or $32\,\mathrm{B}$ (\texttt{bal256}) stage-1 planes and $64\,\mathrm{B}$ (\texttt{bal512}) stage-2 planes, $16$-row ARM64 NEON and x86-64 AVX2 (\texttt{vpshufb} LUT~\cite{mula2018popcount}) stage-1 reductions, exact per-bin integer \texttt{imin\_for}/\texttt{dmax} pruning, reduced-team-safe OpenMP merging, and \texttt{-O}-safe \texttt{OverflowError} cap guards.
+  \item \textbf{Pure-core \texttt{Lean~4.37.0} certification ($57$ audited theorems, Section~\ref{sec:lean}):} Three self-contained zero-\texttt{Mathlib} modules proving soundness (zero false negatives) plus all-width and all-size definition-grounding contracts (including constructive rejection at shipped widths $2048 \to 128/256$ and \texttt{maxScore\_ge\_both}).
+  \item \textbf{Cross-ISA, thermally audited evaluation with honest negative results (Sections~\ref{sec:results}--\ref{sec:chemfp}):} $141{,}500$ verified headline calls ($0$ mismatches) across $2.47\text{M}$ ChEMBL~35 fingerprints (Morgan, Bemis--Murcko scaffold holdout~\cite{bemis1996frameworks}, and dense RDKit topological) on ARM64 Cortex-X925 NEON ($1\text{T}/4\text{T}$) and x86-64 Zen~4 AVX2 ($1\text{T}$ and $50\text{k}$ vs.\ \texttt{chemfp~5.2}), plus one-shot scoring of $51$ pre-registered timing bands and $5$ structural predictions.
+\end{itemize}
+
+\begin{scopebox}{Explicit Scope Boundaries}
+\small
+The shipped C/SIMD kernels target \textbf{$2048$-bit binary fingerprints} ($W{=}32$ \texttt{uint64\_t} words) for single-query RAM-resident search on CPUs; other widths, count fingerprints, and batched arena-vs-arena search are out of scope. All x86-64 comparisons are verified like-for-like \textbf{AVX2} (\texttt{zmm = 0} across every tested binary); native AVX-512 \texttt{VPOPCNTDQ} and GPU engines (e.g., \texttt{nvMolKit~v0.8.0}~\cite{nvmolkit2026v080}, cited for context only) are not benchmarked. No ChEMBL~35 structures or derived fingerprints are redistributed in the MIT archive; reproduction scripts rebuild all caches deterministically from EMBL-EBI~\cite{chembl35dataset}.
+\end{scopebox}
+
+\section{Exact Pruning Bounds and Systems Architecture}
+\label{sec:method}
+
+Let $q, d \in \{0,1\}^{N}$ ($N = 2048$) have popcounts $c_q = \|q\|_1$ and $c_d = \|d\|_1$, intersection $I = \|q \wedge d\|_1$, and union $U = c_q + c_d - I$. The exact Tanimoto similarity is $T(q, d) = I / U$ for $U > 0$ (and $0$ when $c_q = c_d = 0$), and the Hamming distance is $H = \|q \oplus d\|_1 = c_q + c_d - 2I$.
+
+\subsection{Per-Bin Integer Pruning and XOR-Fold Planes}
+Inside a fixed popcount bin $c_d$, every candidate shares $S = c_q + c_d$. For a rational threshold $p/r$ (or dynamic top-$k$ leader score $I^\star / U^\star$), the exact inequality $I / (S - I) \ge p/r$ is equivalent to the integer condition
+\begin{equation}
+  I \;\ge\; I_{\min}(S, p, r) \coloneqq \left\lceil \frac{p\,S}{p + r} \right\rceil,
+  \qquad\Longleftrightarrow\qquad
+  H = S - 2I \;\le\; d_{\max}(S, p, r) \coloneqq S - 2\,I_{\min}(S, p, r).
+  \label{eq:dmax}
+\end{equation}
+Equation~\eqref{eq:dmax} requires zero floating-point arithmetic during screening; whenever $d_{\max}(S, p, r) < 0$ (i.e., $2I_{\min} > S$), the entire popcount bin is provably empty of matches and skipped immediately. For any partition $\Pi = (B_0, \dots, B_{m-1})$ of $\{0, \dots, N-1\}$ into $m$ disjoint blocks, define the XOR-folded plane $F_\Pi(x) \in \{0,1\}^m$ by $F_\Pi(x)_j = \bigoplus_{i \in B_j} x_i$. Because $F_\Pi(q)_j \oplus F_\Pi(d)_j = \bigoplus_{i \in B_j} (q_i \oplus d_i) = 1$ implies at least one differing bit in $B_j$, we have
+\begin{equation}
+  \|F_\Pi(q) \oplus F_\Pi(d)\|_1 \;\le\; \|q \oplus d\|_1 = H.
+  \label{eq:xorbound}
+\end{equation}
+Thus any row with $\|F_\Pi(q) \oplus F_\Pi(d)\|_1 > d_{\max}$ is provably below threshold and safely pruned without touching its wider representations. In our arena, we use balanced strided XOR partitions of width $m_1 \in \{128, 256\}$ bits ($16\,\mathrm{B}$ \texttt{bal128} or $32\,\mathrm{B}$ \texttt{bal256}) for Stage~1 and $m_2 = 512$ bits ($64\,\mathrm{B}$ \texttt{bal512}) for Stage~2, adding $+31.25\%$ (\texttt{16B+64B}), $+37.5\%$ (\texttt{32B+64B}), or $+43.75\%$ (dual) memory overhead over the raw $256\,\mathrm{B}$ fingerprints.
+
+\subsection{SIMD Kernels, Progressive Top-\texorpdfstring{$k$}{k}, and OpenMP Safety}
+Popcount bins are scanned in best-first Swamidass--Baldi order starting at $c_d = c_q$ and alternating outward so top-$k$ thresholds tighten rapidly:
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt,topsep=3pt]
+  \item \textbf{$16$-row SIMD Stage-1 reduction:} On ARM64 (\texttt{src/tani.c}), NEON \texttt{vcntq\_u8} computes $16$-byte XOR popcounts across $16$ rows in parallel, comparing against $d_{\max}$ before extracting survivor bitmasks. On x86-64 (\texttt{src/x86/tani\_x86.c}, compiled with \texttt{-O3 -march=x86-64-v3 -fopenmp}), AVX2 \texttt{vpshufb} nibble-LUT popcounts~\cite{mula2018popcount} execute the same $16$-row stage-1 reduction with zero AVX-512 instructions (\texttt{zmm = 0}).
+  \item \textbf{Adaptive fallback and progressive threshold raising:} For top-$k$ queries, if the Stage-1 survivor rate exceeds a fallback ceiling (\texttt{fb\_pct = 60\%}), the bin drops directly to sequential full-row scoring to cap random-gather overhead. In $4$-thread OpenMP runs, threads scan disjoint row slices per bin, monotonically tighten a shared best-$k$ threshold, and merge per-thread top-$k$ heaps using reduced-team-safe merge logic (handling arbitrary OpenMP runtime thread counts $1 \le P_{\mathrm{act}} \le P$).
+  \item \textbf{Canonical tie-breaking and cap guards:} All exact-reference comparisons use integer cross-multiplication $(I_1 U_2 \text{ vs.\ } I_2 U_1)$ with deterministic ascending row-ID tie-breaking. Python wrapper \texttt{src/tanilib.py} enforces \texttt{-O}-safe \texttt{OverflowError} cap guards (verified on $8/8$ boundary tests) rather than removable \texttt{assert} statements.
+\end{itemize}
+
+\section{Pure-Core Lean~4.37.0 Formal Certification}
+\label{sec:lean}
+
+To eliminate silent false negatives from integer rounding, SIMD byte wraparound, cascade composition, or parallel merging, the MIT repository ships three self-contained pure-core \texttt{Lean~4.37.0}~\cite{moura2021lean4} modules importing \emph{only} \texttt{Init} (zero \texttt{Mathlib}). Running \texttt{bash repro/lean/check.sh} verifies all $57$ \texttt{\#print axioms}-audited theorems in $\sim 5\,\mathrm{s}$ with $0$ warnings, $0$ \texttt{sorry}/\texttt{admit}, $0$ \texttt{native\_decide}, and strictly standard axioms $\{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}$ (Table~\ref{tab:lean}).
+
+\begin{table}[htbp]
+\centering
+\caption{Pure-core \texttt{Lean~4.37.0} formal certification modules (\texttt{repro/lean/}, zero \texttt{Mathlib}, $57$ audited theorems, standard axioms only).}
+\label{tab:lean}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}llrr>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Module} & \textbf{SHA-256} & \textbf{Audited} & \textbf{Readout} & \textbf{Certified Scope} \\
+\midrule
+\texttt{CertifiedTanimoto.lean} & \texttt{72063c45} & 18 & 84/84 PASS & Soundness (zero false negatives): Swamidass--Baldi popcount bounds, \texttt{imin\_for}/\texttt{dmax}, arbitrary-partition XOR-fold, two-stage cascades, SIMD \texttt{u8} wraparound conservativeness, monotonic shared-threshold top-$k$, disjoint OpenMP merge. \\
+\rowcolor{RowShade}
+\texttt{CertifiedTanimotoGrounding.lean} & \texttt{ac54ae8f} & 21 & 35/35 PASS & Definition grounding against degenerate stubs plus concrete non-trivial pruning witnesses. \\
+\texttt{CertifiedTanimotoPlaneContract.lean} & \texttt{0a205f21} & 18 & 32/32 PASS & All-width/all-size contract equivalences pinning \texttt{planePass}, \texttt{cascade2Accept}, \texttt{fiberCount}, \texttt{binBound}, \texttt{unionCnt}, \texttt{InExactTopK}, \texttt{SafeThreshold}, \texttt{concatSlices}, and \texttt{maxScore\_ge\_both}, including constructive rejection at shipped widths $2048\to 128$ and $2048\to 256$. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Anti-Vacuity and Contract Coverage.}
+Soundness theorems alone could still pass vacuously if helper definitions (e.g., \texttt{maxScore} or \texttt{planePass}) were collapsed to trivial constants. During independent specification-mutation auditing of \texttt{CertifiedTanimoto.lean} in isolation, two mutations projecting \texttt{maxScore a b} onto \texttt{a} or \texttt{b} survived standalone elaboration; both mutants are killed immediately by \texttt{maxScore\_ge\_both} in the companion contract module \texttt{CertifiedTanimotoPlaneContract.lean} (proving $\texttt{Score.ge (maxScore a b) a} \wedge \texttt{Score.ge (maxScore a b) b} \wedge (\texttt{maxScore a b} = a \vee \texttt{maxScore a b} = b)$). Pruning \emph{efficiency} remains an empirical quantity measured via survivor fractions below rather than a consequence of soundness.
+
+\section{Experimental Protocol, Hardware Parity, and Exactness}
+\label{sec:protocol}
+
+\subsection{ChEMBL~35 Regimes and Cross-Architecture Cache Parity}
+We evaluate three $2048$-bit regimes constructed deterministically via RDKit~\texttt{2026.9.3} from ChEMBL Release~35 (\texttt{chembl\_35\_chemreps.txt.gz}, DOI~\texttt{10.6019/CHEMBL.database.35}, SHA-256 \texttt{bb7835f5\ldots}, $2{,}474{,}576$ valid canonical SMILES~\cite{zdrazil2024chembl,chembl35dataset}):
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt,topsep=3pt]
+  \item \textbf{\texttt{morgan2048} (sparse circular~\cite{rogers2010ecfp}):} Morgan radius~$2$, median popcount $49$ (IQR $41\text{--}58$, max $249$), $N{=}2{,}473{,}471$ DB rows, $200$ strided test queries (median $T_{10}{=}0.6046$), $100$ dev queries.
+  \item \textbf{\texttt{murcko} (scaffold-disjoint Morgan r2~\cite{bemis1996frameworks}):} Bemis--Murcko generic scaffold holdout across $734{,}185$ unique non-empty scaffolds ($24{,}129$ empty-scaffold rows retained in DB and excluded from queries; strictly $0$ scaffold overlap), $N{=}2{,}473{,}959$ DB rows, $100$ test queries (median $T_{10}{=}0.5574$), $100$ dev queries.
+  \item \textbf{\texttt{rdk2048} (dense topological):} RDKit topological fingerprint (\texttt{maxPath=7}), median popcount $869$ (IQR $644\text{--}1103$, max $2035$; $17.7\times$ denser than Morgan), $N{=}2{,}473{,}471$ DB rows, $100$ test queries (median $T_{10}{=}0.7988$).
+\end{enumerate}
+Independent cache generation on ARM64 and x86-64 produced \textbf{6/6 bit-for-bit identical numerical artifacts} (\texttt{fps\_morgan2048.npy} \texttt{11399313\ldots}, \texttt{fps\_rdk2048.npy} \texttt{55e978ff\ldots}, \texttt{split\_morgan.npz} \texttt{4ddada7d\ldots}, \texttt{split\_murcko.npz} \texttt{992cd179\ldots}, \texttt{subset50k\_fps.npy} \texttt{6295a2e4\ldots}, \texttt{subset50k\_rows.npy} \texttt{5c2f282d\ldots}).
+
+\subsection{Hardware Platforms, Like-for-Like AVX2 Audit, and Thermal Gates}
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt,topsep=3pt]
+  \item \textbf{ARM64 Platform (NEON, $1\text{T}$ \& $4\text{T}$):} ARM Cortex-X925 ($3.90\,\mathrm{GHz}$ max, pinned physical CPUs $19$ [$1\text{T}$] and $16\text{--}19$ [$4\text{T}$], sequential DRAM roof $28.0\text{--}28.2\,\mathrm{GB/s}$). Runtime thermal/frequency audit passed cleanly: $61.4^\circ\mathrm{C}$ ($1\text{T}$) / $62.7^\circ\mathrm{C}$ ($4\text{T}$) $< 75.0^\circ\mathrm{C}$ cap, $0.0\%$ frequency drop across all pinned cores ($3{,}892\,\mathrm{MHz}$), \texttt{pswpout\_delta = 0}.
+  \item \textbf{x86-64 Platform (AVX2, $1\text{T}$ Headline \& $50\text{k}$ Validation):} AMD Ryzen Z1 Extreme (Zen~4, $8\text{C}/16\text{T}$, $16\,\mathrm{MiB}$ L3, $5.135\,\mathrm{GHz}$ max, sequential $1\text{T}$ DRAM roof $45.6\,\mathrm{GB/s}$; pinned physical CPU~$6$ for $1\text{T}$ and CPUs~$6,8,10,12$ for multi-core). Direct ELF disassembly (\texttt{objdump -d}) confirms \textbf{zero AVX-512 instructions (\texttt{zmm = 0}, \texttt{vpopcnt = 0})} across all six tested binaries: our shipped library (\texttt{ymm = 3,134}), \texttt{bb\_lut} (\texttt{ymm = 3,134}), \texttt{bb\_pc} (scalar \texttt{popcnt}), \texttt{chemfp~5.2} (\texttt{ymm = 48,472}, \texttt{vpshufb\_ymm = 3,424}, scalar \texttt{popcnt = 20,754}), \texttt{FPSim2~0.7.5} (scalar \texttt{popcnt = 8}), and \texttt{RDKit~2026.9.3} (scalar \texttt{popcnt = 43}). All x86-64 timings are therefore strictly like-for-like AVX2 (\texttt{x86-64-v3}).
+  \item \textbf{Fail-Closed Swap and Thermal Gates:} Every timed run enforces isolated \texttt{python3 -I -B} imports ($0$ leaks), \texttt{pswpout\_delta == 0} (clean page-cache eviction via \texttt{posix\_fadvise(DONTNEED)} + \texttt{malloc\_trim(0)} strictly outside all timed windows), $\le 5.0\%$ active frequency drop, and host thermal caps ($<75.0^\circ\mathrm{C}$ ARM64, $<85.0^\circ\mathrm{C}$ x86-64). x86-64 $1\text{T}$ passed cleanly ($82.25^\circ\mathrm{C}$, $2.18\%$ drop); x86-64 $4\text{T}$ repeatedly reached $85.12\text{--}85.88^\circ\mathrm{C}$ on the handheld chassis even from a $36^\circ\mathrm{C}$ cold start and is therefore \textbf{excluded from headline/scored claims} and reported strictly descriptively in Appendix~\ref{app:x86-4t}.
+\end{itemize}
+
+\subsection{Exactness Verification and Rational Tie-Class Case Study}
+Every single timed query across all headline benchmarks---$18{,}900$ ARM64~$1\text{T}$, $18{,}900$ ARM64~$4\text{T}$, $23{,}700$ x86-64~$1\text{T}$, and $80{,}000$ \texttt{chemfp~5.2} $50\text{k}$ calls (\textbf{$141{,}500$ headline calls}, plus $47{,}400$ appendix $4\text{T}$ calls)---achieved \textbf{$0$ exactness mismatches} against an independent scalar C reference (\texttt{src/ref.c}) and exact integer/rational Python reference (\texttt{src/exactref.py}).
+
+\paragraph{Exact-Rational Tie-Class Case Study (\texttt{q10}, $k{=}100$, $50\text{k}$ Subset).}
+Cross-engine validation surfaced an instructive exactness requirement on query \texttt{q10} (ChEMBL row $33002$, popcount $39$): ranks $97\text{--}106$ contain ten distinct compounds all tied at exact Tanimoto $1/4 = 0.25$ realized by four distinct unreduced $(I, U)$ pairs: $(15, 60)$ ($2$ rows), $(16, 64)$ ($4$ rows), $(17, 68)$ ($1$ row), and $(19, 76)$ ($3$ rows). Because \texttt{chemfp~5.2} visits popcount bins best-first rather than breaking ties by ascending row ID, an exact comparator that checks unreduced $(I, U)$ tuples falsely rejects valid exact results. Cross-engine exactness must compare the multiset of \textbf{reduced rational \texttt{Fraction(I, U)} values} (alongside $k$ distinct IDs, exact \texttt{float64} score equality, and non-increasing order), while our own C engines additionally enforce deterministic ascending-ID tie-breaking.
+
+\section{Main 2.47M ChEMBL~35 Results and Negative Regimes}
+\label{sec:results}
+
+Table~\ref{tab:main247m} presents the complete thermally clean $2.47\text{M}$-row results across ARM64 Cortex-X925 ($1\text{T}$ and $4\text{T}$) and x86-64 Zen~4 AVX2 ($1\text{T}$), measured relative to the same-ISA BitBound baseline (\texttt{bb} NEON on ARM64; \texttt{bb\_lut} AVX2 on x86-64, which outperforms scalar \texttt{bb\_pc} by $1.15\text{--}1.34\times$ across all regimes and $1.19\text{--}1.33\times$ on sparse regimes). Figure~\ref{fig:headline} visualizes the paired median speedups across all three regimes and architectures.
+
+\begin{table}[htbp]
+\centering
+\caption{Thermally clean $2.47\text{M}$ ChEMBL~35 benchmark results (paired per-query median latency in ms and paired median speedup vs.\ same-ISA BitBound: \texttt{bb} NEON on ARM64, \texttt{bb\_lut} AVX2 on x86-64; \texttt{fpsim2} = \texttt{FPSim2~0.7.5}). All $61{,}500$ calls achieved $0$ exactness mismatches. Dense \texttt{rdk2048} slowdowns ($< 1.0\times$) are shown in bold crimson.}
+\label{tab:main247m}
+\scriptsize
+\setlength{\tabcolsep}{3.1pt}
+\renewcommand{\arraystretch}{1.14}
+\begin{tabular}{@{}llrrrrrrrrr@{}}
+\toprule
+ & & \multicolumn{3}{c}{\textbf{ARM64 NEON 1T ($61.4^\circ\mathrm{C}$)}} & \multicolumn{3}{c}{\textbf{ARM64 NEON 4T ($62.7^\circ\mathrm{C}$)}} & \multicolumn{3}{c}{\textbf{x86-64 AVX2 1T ($82.3^\circ\mathrm{C}$)}} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(lr){9-11}
+\textbf{Regime} & \textbf{Query} & \textbf{\texttt{bb}} & \textbf{16B} & \textbf{32B} & \textbf{\texttt{bb}} & \textbf{16B} & \textbf{32B} & \textbf{\texttt{bb\_lut}} & \textbf{16B} & \textbf{32B} \\
+\midrule
+\multirow{4}{*}{\texttt{morgan2048}} & $T{\ge}0.7$ & 13.53 & 0.91 (\textbf{15.01$\times$}) & 1.70 (7.97$\times$) & 6.82 & 0.67 (\textbf{9.52$\times$}) & 1.09 (6.19$\times$) & 9.97 & 0.83 (\textbf{12.04$\times$}) & 1.52 (6.64$\times$) \\
+ & $k{=}1$ & 8.08 & 0.61 (\textbf{12.97$\times$}) & 1.04 (7.66$\times$) & 4.29 & 0.60 (\textbf{6.93$\times$}) & 0.80 (4.98$\times$) & 7.91 & 0.63 (\textbf{12.44$\times$}) & 0.98 (7.83$\times$) \\
+ & $k{=}10$ & 16.24 & 1.32 (\textbf{11.28$\times$}) & 2.10 (7.69$\times$) & 8.49 & 0.95 (\textbf{7.69$\times$}) & 1.29 (6.26$\times$) & 15.49 & 1.32 (\textbf{10.60$\times$}) & 1.91 (7.74$\times$) \\
+ & $k{=}100$ & 18.38 & 6.05 (3.03$\times$) & 2.69 (\textbf{6.71$\times$}) & 9.43 & 3.82 (2.48$\times$) & 1.81 (\textbf{5.12$\times$}) & 17.87 & 7.09 (2.44$\times$) & 2.93 (\textbf{6.01$\times$}) \\
+\midrule
+\rowcolor{RowShade}
+ & $T{\ge}0.7$ & 14.25 & 0.92 (\textbf{15.14$\times$}) & 1.73 (8.15$\times$) & 7.21 & 0.78 (\textbf{7.89$\times$}) & 1.26 (5.20$\times$) & 10.37 & 0.81 (\textbf{12.67$\times$}) & 1.47 (6.95$\times$) \\
+\rowcolor{RowShade}
+ & $k{=}1$ & 11.52 & 0.85 (\textbf{13.80$\times$}) & 1.47 (7.76$\times$) & 6.27 & 0.81 (\textbf{5.83$\times$}) & 1.20 (4.68$\times$) & 10.96 & 0.76 (\textbf{13.53$\times$}) & 1.29 (8.42$\times$) \\
+\rowcolor{RowShade}
+ & $k{=}10$ & 17.24 & 1.53 (\textbf{9.99$\times$}) & 2.26 (7.73$\times$) & 9.04 & 1.34 (\textbf{6.34$\times$}) & 1.60 (5.36$\times$) & 16.26 & 1.56 (\textbf{8.88$\times$}) & 1.98 (8.03$\times$) \\
+\rowcolor{RowShade}
+\multirow{-4}{*}{\texttt{murcko}} & $k{=}100$ & 18.57 & 7.50 (2.44$\times$) & 2.85 (\textbf{6.50$\times$}) & 9.61 & 4.66 (2.03$\times$) & 2.18 (\textbf{4.44$\times$}) & 18.18 & 9.46 (1.91$\times$) & 3.05 (\textbf{5.87$\times$}) \\
+\midrule
+\multirow{4}{*}{\texttt{rdk2048}} & $T{\ge}0.7$ & 10.02 & 14.59 ({\color{CrimsonAccent}\textbf{0.64$\times$}}) & 15.20 ({\color{CrimsonAccent}\textbf{0.61$\times$}}) & 6.11 & 8.68 ({\color{CrimsonAccent}\textbf{0.65$\times$}}) & 9.14 ({\color{CrimsonAccent}\textbf{0.62$\times$}}) & 7.79 & 20.86 ({\color{CrimsonAccent}\textbf{0.36$\times$}}) & 23.15 ({\color{CrimsonAccent}\textbf{0.32$\times$}}) \\
+ & $k{=}1$ & 0.89 & 0.52 (1.57$\times$) & 0.39 (1.57$\times$) & 0.85 & 0.52 (1.31$\times$) & 0.45 (1.34$\times$) & 1.05 & 0.73 (1.26$\times$) & 0.57 (1.11$\times$) \\
+ & $k{=}10$ & 5.15 & 3.79 (1.28$\times$) & 4.08 (1.26$\times$) & 3.46 & 3.74 ({\color{CrimsonAccent}\textbf{0.93$\times$}}) & 4.26 ({\color{CrimsonAccent}\textbf{0.85$\times$}}) & 5.72 & 5.40 (1.00$\times$) & 5.67 ({\color{CrimsonAccent}\textbf{0.99$\times$}}) \\
+ & $k{=}100$ & 11.23 & 12.27 ({\color{CrimsonAccent}\textbf{0.91$\times$}}) & 12.41 ({\color{CrimsonAccent}\textbf{0.91$\times$}}) & 7.87 & 12.82 ({\color{CrimsonAccent}\textbf{0.62$\times$}}) & 13.31 ({\color{CrimsonAccent}\textbf{0.59$\times$}}) & 11.68 & 14.28 ({\color{CrimsonAccent}\textbf{0.84$\times$}}) & 14.54 ({\color{CrimsonAccent}\textbf{0.83$\times$}}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Open-Source Baselines (\texttt{FPSim2~0.7.5}).}
+On \texttt{morgan2048}, \texttt{FPSim2~0.7.5} (using scalar \texttt{popcnt}) ran in $29.26\text{--}41.71\,\mathrm{ms}$ ($0.26\text{--}0.46\times$ vs.\ \texttt{bb}) on ARM64~$1\text{T}$, $8.04\text{--}11.60\,\mathrm{ms}$ on ARM64~$4\text{T}$, and $23.54\text{--}34.22\,\mathrm{ms}$ ($0.29\text{--}0.52\times$ vs.\ \texttt{bb\_lut}) on x86-64~$1\text{T}$. Consequently, our certified engine outperforms \texttt{FPSim2~0.7.5} by $25\text{--}61\times$ on sparse $1\text{T}$ Morgan queries ($0.61\text{--}1.32\,\mathrm{ms}$ vs.\ $31.6\text{--}40.8\,\mathrm{ms}$) and $11.8\times$ on ARM64~$4\text{T}$ $k{=}10$ ($0.95\,\mathrm{ms}$ vs.\ $11.23\,\mathrm{ms}$).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar,
+  width=0.95\textwidth,
+  height=5.6cm,
+  ymin=0, ymax=17.5,
+  bar width=6.5pt,
+  enlarge x limits=0.08,
+  ylabel={\footnotesize Paired Median Speedup vs.\ BitBound ($\times$)},
+  symbolic x coords={M-T07,M-k1,M-k10,M-k100,S-T07,S-k10,S-k100,R-T07,R-k10,R-k100},
+  xticklabels={{\texttt{morg}\\$T{\ge}.7$},{\texttt{morg}\\$k{=}1$},{\texttt{morg}\\$k{=}10$},{\texttt{morg}\\$k{=}100$},{\texttt{murc}\\$T{\ge}.7$},{\texttt{murc}\\$k{=}10$},{\texttt{murc}\\$k{=}100$},{\texttt{rdk}\\$T{\ge}.7$},{\texttt{rdk}\\$k{=}10$},{\texttt{rdk}\\$k{=}100$}},
+  xtick=data,
+  xticklabel style={font=\scriptsize,align=center},
+  yticklabel style={font=\scriptsize},
+  ymajorgrids=true,
+  grid style={dashed,gray!25},
+  legend style={at={(0.5,1.03)},anchor=south,legend columns=3,font=\scriptsize,draw=none,fill=none},
+]
+% Best certified plane (16B except k=100 where 32B wins)
+\addplot[fill=NavyAccent,draw=NavyAccent] coordinates {
+  (M-T07,15.01) (M-k1,12.97) (M-k10,11.28) (M-k100,6.71)
+  (S-T07,15.14) (S-k10,9.99) (S-k100,6.50)
+  (R-T07,0.64) (R-k10,1.28) (R-k100,0.91)
+};
+\addplot[fill=TealAccent,draw=TealAccent] coordinates {
+  (M-T07,9.52) (M-k1,6.93) (M-k10,7.69) (M-k100,5.12)
+  (S-T07,7.89) (S-k10,6.34) (S-k100,4.44)
+  (R-T07,0.65) (R-k10,0.93) (R-k100,0.62)
+};
+\addplot[fill=AmberAccent,draw=AmberAccent] coordinates {
+  (M-T07,12.04) (M-k1,12.44) (M-k10,10.60) (M-k100,6.01)
+  (S-T07,12.67) (S-k10,8.88) (S-k100,5.87)
+  (R-T07,0.36) (R-k10,1.00) (R-k100,0.84)
+};
+\draw[CrimsonAccent,dashed,line width=0.8pt] (axis cs:M-T07,1.0) -- (axis cs:R-k100,1.0);
+\legend{ARM64 NEON 1T,ARM64 NEON 4T,x86-64 AVX2 1T}
+\end{axis}
+\end{tikzpicture}
+\caption{Headline paired median speedups on $2.47\text{M}$ ChEMBL~35 fingerprints (best certified plane: $16\,\mathrm{B}$ \texttt{bal128} for $T{\ge}0.7, k{=}1, 10$; $32\,\mathrm{B}$ \texttt{bal256} for $k{=}100$) across sparse \texttt{morgan2048}, scaffold-disjoint \texttt{murcko}, and dense \texttt{rdk2048}. Dashed crimson line marks $1.0\times$ parity with same-ISA BitBound.}
+\label{fig:headline}
+\end{figure}
+
+\subsection{Mechanism: \texorpdfstring{$16\,\mathrm{B} \leftrightarrow 32\,\mathrm{B}$}{16 B vs 32 B} Crossover and Dense Parity Saturation}
+Figure~\ref{fig:survivors} explains both the sparse speedups and the dense slowdowns directly through Stage-2 and full-row survivor fractions:
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt,topsep=3pt]
+  \item \textbf{Sparse selectivity and $16\,\mathrm{B} \leftrightarrow 32\,\mathrm{B}$ crossover ($k{=}100$):} On \texttt{morgan2048} $k{=}10$, \texttt{bal128} ($16\,\mathrm{B}$) eliminates $98.54\%$ of rows in Stage~1 and $99.986\%$ before full $256\,\mathrm{B}$ evaluation (\texttt{full\_frac = 0.000143}), approaching the $16\times$ theoretical byte-bandwidth ratio ($15.01\times$ at $T{\ge}0.7$, $11.28\times$ at $k{=}10$). At $k{=}100$, the weaker $100$-th neighbor threshold causes \texttt{bal128}'s Stage-2 survivor fraction to jump to $20.3\%$ ($32.9\%$ on \texttt{murcko}), whereas $32\,\mathrm{B}$ \texttt{bal256} holds Stage-2 survivors to $0.88\%$ ($1.21\%$ on \texttt{murcko}), flipping the winner from $16\,\mathrm{B}$ ($2.44\text{--}3.03\times$) to $32\,\mathrm{B}$ ($5.12\text{--}6.71\times$) on $12/12$ testable cells.
+  \item \textbf{Negative Result \#1 --- Dense \texttt{rdk2048} parity-saturation slowdown:} Because \texttt{rdk2048} has median popcount $869$ ($42.4\%$ fill, $17.7\times$ denser than Morgan), folding $16$ or $8$ bits via XOR drives every folded bit toward an unbiased $\text{Bernoulli}(1/2)$ coin flip regardless of true Hamming distance. On $T{\ge}0.7$, Stage-2 survivors explode to $50.4\%$ and full-row survivors to $37.5\%$; random $64\,\mathrm{B}$+$256\,\mathrm{B}$ gathers become slower than BitBound's sequential scan, yielding \textbf{real slowdowns of $0.36\times$ ($16\,\mathrm{B}$) and $0.32\times$ ($32\,\mathrm{B}$) on x86-64~$1\text{T}$} and $0.61\text{--}0.65\times$ on ARM64 ($1\text{T}/4\text{T}$), plus $0.59\text{--}0.91\times$ at $k{=}100$.
+  \item \textbf{Negative Result \#2 --- Adaptive width selector \texttt{not\_demonstrated}:} Evaluating our held-out popcount-based $16\,\mathrm{B}$/$32\,\mathrm{B}$ width selector (\texttt{selector/width.py}, trained on $100$ dev queries) against the best fixed width yields \textbf{\texttt{not\_demonstrated} across all $6/6$ tested regimes} (\texttt{morgan2048} and \texttt{murcko} on ARM64 $1\text{T}/4\text{T}$ and x86-64 $1\text{T}$): after accounting for $+43.75\%$ dual-plane RAM and calibration time, break-even ranges from $16{,}509$ to $97{,}121$ queries (or negative net savings on x86-64 \texttt{morgan2048} and ARM64 $4\text{T}$ \texttt{murcko}). Deploying a single fixed plane ($16\,\mathrm{B}$ for $T{\ge}0.7, k{\le}10$; $32\,\mathrm{B}$ for $k{=}100$) dominates in practice.
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar,
+  width=0.92\textwidth,
+  height=5.3cm,
+  ymode=log,
+  log origin=infty,
+  ymin=0.00005, ymax=140,
+  bar width=7.5pt,
+  enlarge x limits=0.11,
+  ylabel={\footnotesize Surviving Rows (\%, log scale)},
+  symbolic x coords={M-T07,M-k10,M-k100,S-k10,S-k100,R-T07,R-k10,R-k100},
+  xticklabels={{\texttt{morg}\\$T{\ge}.7$},{\texttt{morg}\\$k{=}10$},{\texttt{morg}\\$k{=}100$},{\texttt{murc}\\$k{=}10$},{\texttt{murc}\\$k{=}100$},{\texttt{rdk}\\$T{\ge}.7$},{\texttt{rdk}\\$k{=}10$},{\texttt{rdk}\\$k{=}100$}},
+  xtick=data,
+  xticklabel style={font=\scriptsize,align=center},
+  ytick={0.001,0.01,0.1,1,10,100},
+  yticklabels={$0.001$,$0.01$,$0.1$,$1$,$10$,$100$},
+  yticklabel style={font=\scriptsize},
+  ymajorgrids=true,
+  grid style={dashed,gray!25},
+  legend style={at={(0.5,1.03)},anchor=south,legend columns=3,font=\scriptsize,draw=none,fill=none},
+]
+\addplot[fill=NavyAccent,draw=NavyAccent] coordinates {
+  (M-T07,0.0002) (M-k10,1.455) (M-k100,20.319)
+  (S-k10,2.840) (S-k100,32.903)
+  (R-T07,50.430) (R-k10,9.726) (R-k100,9.756)
+};
+\addplot[fill=TealAccent,draw=TealAccent] coordinates {
+  (M-T07,0.0002) (M-k10,0.113) (M-k100,0.879)
+  (S-k10,0.180) (S-k100,1.211)
+  (R-T07,50.430) (R-k10,8.208) (R-k100,9.584)
+};
+\addplot[fill=CrimsonAccent,draw=CrimsonAccent] coordinates {
+  (M-T07,0.0001) (M-k10,0.0143) (M-k100,0.119)
+  (S-k10,0.0188) (S-k100,0.167)
+  (R-T07,37.494) (R-k10,11.490) (R-k100,58.549)
+};
+\legend{16B Stage-2 Surv.\ (\%),32B Stage-2 Surv.\ (\%),Full-Row Surv.\ (\%)}
+\end{axis}
+\end{tikzpicture}
+\caption{Exact empirical pruning mechanism across $2.47\text{M}$ ChEMBL~35 fingerprints ($1\text{T}$). On sparse \texttt{morgan2048} and \texttt{murcko}, $32\,\mathrm{B}$ \texttt{bal256} cuts $k{=}100$ Stage-2 survivors by $23\text{--}27\times$ relative to $16\,\mathrm{B}$ \texttt{bal128}. On dense \texttt{rdk2048}, XOR parity saturation leaves $37.5\text{--}58.5\%$ full-row survivors (exceeding Stage-2 survivors at $k{=}10, 100$ because bins triggering the \texttt{fb\_pct = 60\%} fallback bypass Stage~2 directly to sequential full-row scoring), explaining the measured slowdowns.}
+\label{fig:survivors}
+\end{figure}
+
+\section{50,000-Row Cache-Resident Comparison Against \texttt{chemfp~5.2}}
+\label{sec:chemfp}
+
+Under the Chemfp Base License Agreement v1.3 (internal non-redistributed benchmarking within its $50{,}000$-row arena cap, \texttt{chemfp.is\_licensed() == False} enforced), we compare our x86-64 AVX2 engine directly against \texttt{chemfp~5.2}~\cite{dalke2019chemfp} on $50{,}000$ uniformly sampled \texttt{morgan2048} rows ($12.8\,\mathrm{MB}$ raw, fitting inside Zen~4's $16\,\mathrm{MiB}$ L3 cache) under both \texttt{cold200} ($64\,\mathrm{MB}$ cache flush between interleaved queries, $3$ reps) and \texttt{warm200} (blocked, $7$ reps) protocols ($80{,}000/80{,}000$ exact calls, $0$ mismatches; thermal audit \texttt{r4} PASS at $76.38^\circ\mathrm{C}$, $1.45\%$ drop; note that \texttt{r5}'s multi-core all-active filter reports \texttt{TRACE\_INCOMPLETE} on these $0.03\text{--}0.6\,\mathrm{ms}$ alternating $1\text{T}/4\text{T}$ bursts, disclosed transparently per our thermal protocol).
+
+\begin{table}[htbp]
+\centering
+\caption{Direct like-for-like x86-64 AVX2 (\texttt{zmm = 0}) comparison against \texttt{chemfp~5.2} on the $50{,}000$-row \texttt{morgan2048} subset ($80{,}000/80{,}000$ exact calls, $0$ mismatches). Entries show median latency (ms) and paired per-query median speedup vs.\ \texttt{chemfp~5.2}. Cold $4\text{T}$ OpenMP slowdowns ($< 1.0\times$) are highlighted in bold crimson.}
+\label{tab:chemfp}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.14}
+\begin{tabular}{@{}llrrrrrrrr@{}}
+\toprule
+ & & \multicolumn{4}{c}{\textbf{\texttt{cold200} ($64\,\mathrm{MB}$ Flush, Interleaved)}} & \multicolumn{4}{c}{\textbf{\texttt{warm200} (L3-Resident, Blocked)}} \\
+\cmidrule(lr){3-6}\cmidrule(lr){7-10}
+\textbf{Threads} & \textbf{Query} & \textbf{\texttt{chemfp}} & \textbf{\texttt{bb\_lut}} & \textbf{16B} & \textbf{32B} & \textbf{\texttt{chemfp}} & \textbf{\texttt{bb\_lut}} & \textbf{16B} & \textbf{32B} \\
+\midrule
+\multirow{4}{*}{\textbf{1T}} & $T{\ge}0.7$ & 0.253 & 0.251 (1.01$\times$) & 0.073 (\textbf{3.30$\times$}) & 0.088 (2.80$\times$) & 0.167 & 0.178 (0.92$\times$) & 0.027 (\textbf{6.22$\times$}) & 0.040 (4.15$\times$) \\
+ & $k{=}1$ & 0.340 & 0.433 (0.79$\times$) & 0.130 (2.23$\times$) & 0.124 (\textbf{2.60$\times$}) & 0.224 & 0.225 (0.98$\times$) & 0.044 (\textbf{4.17$\times$}) & 0.053 (4.09$\times$) \\
+ & $k{=}10$ & 0.361 & 0.460 (0.79$\times$) & 0.345 (1.06$\times$) & 0.174 (\textbf{2.04$\times$}) & 0.241 & 0.239 (1.01$\times$) & 0.119 (2.07$\times$) & 0.063 (\textbf{3.79$\times$}) \\
+ & $k{=}100$ & 0.413 & 0.533 (0.78$\times$) & 0.469 ({\color{CrimsonAccent}\textbf{0.88$\times$}}) & 0.419 ({\color{CrimsonAccent}\textbf{0.98$\times$}}) & 0.283 & 0.263 (1.07$\times$) & 0.193 (1.48$\times$) & 0.129 (\textbf{2.25$\times$}) \\
+\midrule
+\rowcolor{RowShade}
+ & $T{\ge}0.7$ & 0.261 & 0.398 ({\color{CrimsonAccent}\textbf{0.62$\times$}}) & 0.179 (1.42$\times$) & 0.205 (1.24$\times$) & 0.163 & 0.177 (0.93$\times$) & 0.042 (\textbf{3.53$\times$}) & 0.053 (2.94$\times$) \\
+\rowcolor{RowShade}
+ & $k{=}1$ & 0.348 & 0.560 ({\color{CrimsonAccent}\textbf{0.60$\times$}}) & 0.247 (1.24$\times$) & 0.241 (1.35$\times$) & 0.220 & 0.225 (0.95$\times$) & 0.083 (2.35$\times$) & 0.071 (\textbf{2.61$\times$}) \\
+\rowcolor{RowShade}
+ & $k{=}10$ & 0.366 & 0.567 ({\color{CrimsonAccent}\textbf{0.65$\times$}}) & 0.436 ({\color{CrimsonAccent}\textbf{0.84$\times$}}) & 0.287 (1.26$\times$) & 0.244 & 0.239 (1.02$\times$) & 0.151 (1.65$\times$) & 0.098 (\textbf{2.54$\times$}) \\
+\rowcolor{RowShade}
+\multirow{-4}{*}{\textbf{4T}} & $k{=}100$ & 0.421 & 0.643 ({\color{CrimsonAccent}\textbf{0.65$\times$}}) & 0.618 ({\color{CrimsonAccent}\textbf{0.68$\times$}}) & 0.603 ({\color{CrimsonAccent}\textbf{0.70$\times$}}) & 0.283 & 0.305 (0.93$\times$) & 0.248 (1.13$\times$) & 0.223 (1.28$\times$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Negative Result \#3 --- Sub-Millisecond Cold $4\text{T}$ Overhead vs.\ \texttt{chemfp~5.2}.}
+As shown in Table~\ref{tab:chemfp} and Figure~\ref{fig:chemfp}, narrow planes deliver strong L3-resident $1\text{T}$ wins over \texttt{chemfp~5.2} (\textbf{$6.22\times$} at $T{\ge}0.7$ $16\,\mathrm{B}$, \textbf{$3.79\times$} at $k{=}10$ $32\,\mathrm{B}$, \textbf{$2.25\times$} at $k{=}100$ $32\,\mathrm{B}$) and clean \texttt{cold200} $1\text{T}$ wins at $T{\ge}0.7$ ($3.30\times$), $k{=}1$ ($2.60\times$), and $k{=}10$ ($2.04\times$). However, on \texttt{cold200} $4\text{T}$ at $50\text{k}$ rows, single-query work is only $0.2\text{--}0.5\,\mathrm{ms}$---smaller than passive OpenMP barrier and thread wake-up latency---making $4\text{T}$ calls \textbf{slower than \texttt{chemfp~5.2}} at $k{=}10$ ($0.84\times$ $16\,\mathrm{B}$; \texttt{bb\_lut} $0.65\times$) and $k{=}100$ ($0.68\text{--}0.70\times$). Users searching cache-resident arenas ($N \lesssim 10^5$) should run single-threaded ($1\text{T}$) per query and parallelize across queries rather than inside a single query.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar,
+  width=0.92\textwidth,
+  height=4.8cm,
+  ymin=0, ymax=6.8,
+  bar width=7.0pt,
+  enlarge x limits=0.10,
+  ylabel={\footnotesize Paired Speedup vs.\ \texttt{chemfp~5.2} ($\times$)},
+  symbolic x coords={C1-T07,C1-k10,C1-k100,C4-T07,C4-k10,C4-k100,W1-T07,W1-k10,W1-k100},
+  xticklabels={{\texttt{cold} 1T\\$T{\ge}.7$},{\texttt{cold} 1T\\$k{=}10$},{\texttt{cold} 1T\\$k{=}100$},{\texttt{cold} 4T\\$T{\ge}.7$},{\texttt{cold} 4T\\$k{=}10$},{\texttt{cold} 4T\\$k{=}100$},{\texttt{warm} 1T\\$T{\ge}.7$},{\texttt{warm} 1T\\$k{=}10$},{\texttt{warm} 1T\\$k{=}100$}},
+  xtick=data,
+  xticklabel style={font=\scriptsize,align=center},
+  yticklabel style={font=\scriptsize},
+  ymajorgrids=true,
+  grid style={dashed,gray!25},
+  legend style={at={(0.5,1.03)},anchor=south,legend columns=3,font=\scriptsize,draw=none,fill=none},
+]
+\addplot[fill=SlateText!55,draw=SlateText] coordinates {
+  (C1-T07,1.01) (C1-k10,0.79) (C1-k100,0.78)
+  (C4-T07,0.62) (C4-k10,0.65) (C4-k100,0.65)
+  (W1-T07,0.92) (W1-k10,1.01) (W1-k100,1.07)
+};
+\addplot[fill=NavyAccent,draw=NavyAccent] coordinates {
+  (C1-T07,3.30) (C1-k10,1.06) (C1-k100,0.88)
+  (C4-T07,1.42) (C4-k10,0.84) (C4-k100,0.68)
+  (W1-T07,6.22) (W1-k10,2.07) (W1-k100,1.48)
+};
+\addplot[fill=TealAccent,draw=TealAccent] coordinates {
+  (C1-T07,2.80) (C1-k10,2.04) (C1-k100,0.98)
+  (C4-T07,1.24) (C4-k10,1.26) (C4-k100,0.70)
+  (W1-T07,4.15) (W1-k10,3.79) (W1-k100,2.25)
+};
+\draw[CrimsonAccent,dashed,line width=0.8pt] (axis cs:C1-T07,1.0) -- (axis cs:W1-k100,1.0);
+\legend{\texttt{bb\_lut} (AVX2),16B \texttt{bal128},32B \texttt{bal256}}
+\end{axis}
+\end{tikzpicture}
+\caption{Paired per-query median speedups against \texttt{chemfp~5.2} on the $50{,}000$-row \texttt{morgan2048} subset (\texttt{zmm = 0}). Warm $1\text{T}$ queries reach $6.22\times$ ($T{\ge}0.7$) and $3.79\times$ ($k{=}10$), while cold $4\text{T}$ calls suffer passive OpenMP wake-up slowdowns ($0.65\text{--}0.84\times$).}
+\label{fig:chemfp}
+\end{figure}
+
+\section{Pre-Registered Prediction Scoring and Reproducibility}
+\label{sec:scoring}
+
+Prior to collecting any ARM64 or x86-64 timing measurements, we froze a first-principles roofline prediction table spanning $64$ quantitative speedup bands and $5$ structural qualitative predictions (\texttt{P1}--\texttt{P5}) and scored it strictly once after all thermally passing receipts landed:
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt,topsep=3pt]
+  \item \textbf{Quantitative bands:} \textbf{$33 / 51$ IN-BAND} across thermally testable cells ($22/26$ ARM64, $8/13$ x86-64~$1\text{T}$, $3/12$ $50\text{k}$ \texttt{chemfp~5.2}: $3/3$ \texttt{warm200} IN-BAND, $0/9$ \texttt{cold200} due to faster-than-predicted Zen~4 \texttt{chemfp} $0.36\,\mathrm{ms}$ baseline and passive OpenMP overhead), while $13/13$ x86-64~$4\text{T}$ cells are scored \texttt{NOT\_TESTABLE\_THERMAL\_GATE}. On \texttt{murcko}, measured $1\text{T}$ speedups ($8.88\times$ $16\,\mathrm{B}$, $8.03\times$ $32\,\mathrm{B}$) exceeded the upper prediction bound ($8.0\times$) because scaffold holdout lowered median $T_{10}$ only modestly ($0.605 \to 0.557$).
+  \item \textbf{Structural predictions (\texttt{P1}--\texttt{P5}):} \texttt{P1} ($16\,\mathrm{B}\leftrightarrow 32\,\mathrm{B}$ crossover at $k{=}100$): \textbf{PASS} ($12/12$); \texttt{P2} (\texttt{rdk2048} phase transition): \textbf{FAIL (partial)}---the $T{\ge}0.7$ slowdown was even sharper than predicted ($0.36\times$ x86~$1\text{T}$), missing the strict $k{=}10 > 1.0\times$ sub-clause on x86~$1\text{T}$ ($0.997\times$) and ARM64~$4\text{T}$ ($0.93\times$); \texttt{P3} (width selector \texttt{not\_demonstrated}): \textbf{PASS}; \texttt{P4} ($4\text{T}/1\text{T}$ retention asymmetry): \texttt{NOT\_TESTABLE\_THERMAL\_GATE}; \texttt{P5} ($50\text{k}$ \texttt{chemfp} proxy): \textbf{FAIL (partial)}---$32\,\mathrm{B} > 16\,\mathrm{B}$ at $k{=}10,100$ and \texttt{warm200} \texttt{bb\_lut}/\texttt{chemfp} $= 1.01\times$ confirmed, while \texttt{cold200} $1\text{T}$ \texttt{bb\_lut}/\texttt{chemfp} $= 0.787\times$ missed $[0.80, 1.25]$ by $0.013\times$.
+\end{itemize}
+
+\paragraph{One-Command Verification.}
+Running \texttt{python3 -IB repro/verify\_all.py} checks all $141{,}500 + 47{,}400$ archived exactness counts, static Lean~4 hygiene across all $57$ audited theorems, MIT data-license hygiene (zero redistributed ChEMBL structures), and synthetic XOR-fold plus rational $1/4$ tie-class controls in under $1\,\mathrm{s}$; \texttt{bash repro/lean/check.sh} replays all $57$ Lean~\texttt{4.37.0} theorems live offline.
+
+\section{Conclusion}
+We have demonstrated and formally verified a contiguous narrow-plane XOR-fold engine for exact $2048$-bit Tanimoto similarity search on ARM64 NEON and x86-64 AVX2 CPUs. Fifty-seven pure-core \texttt{Lean~4.37.0} theorems certify zero false negatives and pin all-width specification contracts against vacuous models, while $141{,}500$ thermally audited ChEMBL~35 benchmark calls confirm $0$ exactness mismatches alongside up to $15.1\times$ (ARM64) and $13.5\times$ (x86-64 AVX2) speedups on sparse fingerprints and $3.79\text{--}6.22\times$ warm $1\text{T}$ speedups over \texttt{chemfp~5.2}. Equally important, explicitly isolating dense-fingerprint parity saturation (\texttt{rdk2048}), width-selector non-demonstration, and cold $4\text{T}$ OpenMP overhead delineates the exact operating envelope where narrow-plane exact screening pays off.
+
+\appendix
+\section{Descriptive Appendix: Flagged x86-64 Handheld 4-Thread Runs}
+\label{app:x86-4t}
+
+Per our fail-closed thermal protocol ($85.0^\circ\mathrm{C}$ cap), two independent \texttt{pswpout = 0} $4$-thread AVX2 runs on the Ryzen Z1 Extreme handheld (\texttt{run1}: $85.12^\circ\mathrm{C}$, $7.18\%$ drop; \texttt{run2} from a $36.4^\circ\mathrm{C}$ cold start: $85.88^\circ\mathrm{C}$ on $2/23$ samples, $13.05\%$ dip to $4.19\,\mathrm{GHz}$) are \textbf{excluded from all headline and scored claims}. Table~\ref{tab:app4t} records them descriptively to document the handheld thermal ceiling and two-run reproducibility ($0.0\text{--}2.2\%$ agreement across $22/24$ paired cells, $4.3\%$ max on $0.4\,\mathrm{ms}$ \texttt{rdk2048} $k{=}1$; $47{,}400/47{,}400$ exact calls, $0$ mismatches).
+
+\begin{table}[htbp]
+\centering
+\caption{Descriptive-only x86-64 AVX2 $4\text{T}$ handheld runs (\texttt{FLAGGED\_RERUN\_REQUIRED} under $85.0^\circ\mathrm{C}$ thermal cap; excluded from headline/scored claims). Values report paired median speedup vs.\ per-query strongest open baseline $\min(\texttt{bb\_lut}, \texttt{bb\_pc}, \texttt{fpsim2})$ (\texttt{bb\_lut} for $T{\ge}0.7$; \texttt{bb\_pc} edges \texttt{bb\_lut} by $\sim 3\text{--}5\%$ on $4\text{T}$ top-$k$, with \texttt{bb\_lut} \texttt{run2} ms shown for reference).}
+\label{tab:app4t}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+\textbf{Regime} & \textbf{Query} & \textbf{\texttt{bb\_lut} (r2 ms)} & \textbf{16B (r1)} & \textbf{16B (r2)} & \textbf{32B (r1)} & \textbf{32B (r2)} & \textbf{r1/r2 $\Delta$} \\
+\midrule
+\multirow{4}{*}{\texttt{morgan2048}} & $T{\ge}0.7$ & 8.35 & 11.80$\times$ & 11.64$\times$ (0.70\,ms) & 6.64$\times$ & 6.67$\times$ (1.26\,ms) & 0.5--1.4\% \\
+ & $k{=}1$ & 5.68 & 11.34$\times$ & 11.13$\times$ (0.47\,ms) & 6.94$\times$ & 6.88$\times$ (0.77\,ms) & 0.9--1.9\% \\
+ & $k{=}10$ & 11.75 & 10.40$\times$ & 10.36$\times$ (0.97\,ms) & 7.27$\times$ & 7.32$\times$ (1.50\,ms) & 0.4--0.7\% \\
+ & $k{=}100$ & 12.99 & 2.98$\times$ & 2.95$\times$ (4.17\,ms) & 5.82$\times$ & 5.94$\times$ (2.08\,ms) & 1.0--2.1\% \\
+\midrule
+\rowcolor{RowShade}
+ & $T{\ge}0.7$ / $k{=}10$ & 8.76 / 12.22 & 12.79 / 9.39$\times$ & 12.77 / 9.41$\times$ & 7.03 / 7.45$\times$ & 7.02 / 7.43$\times$ & 0.1--0.3\% \\
+\rowcolor{RowShade}
+\multirow{-2}{*}{\texttt{murcko}} & $k{=}1$ / $k{=}100$ & 8.04 / 13.08 & 12.40 / 2.72$\times$ & 12.16 / 2.72$\times$ & 7.43 / 5.67$\times$ & 7.40 / 5.70$\times$ & 0.0--1.9\% \\
+\midrule
+\multirow{2}{*}{\texttt{rdk2048}} & $T{\ge}0.7$ / $k{=}1$ & 6.78 / 0.81 & 0.63 / 1.36$\times$ & 0.63 / 1.30$\times$ & 0.60 / 1.30$\times$ & 0.60 / 1.28$\times$ & 0.0--4.3\% \\
+ & $k{=}10$ / $k{=}100$ & 4.12 / 9.74 & 0.85 / 0.65$\times$ & 0.88 / 0.65$\times$ & 0.82 / 0.62$\times$ & 0.83 / 0.62$\times$ & 0.0--3.5\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+{\footnotesize
+\bibliographystyle{plain}
+\bibliography{references}
+}
+
+\end{document}

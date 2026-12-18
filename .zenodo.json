@@ -1,0 +1,26 @@
+{
+  "title": "Certified Exact Tanimoto Similarity Search",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "description": "Exact CPU Tanimoto similarity search for 2048-bit binary molecular fingerprints combining popcount-sorted arenas, contiguous narrow XOR-fold screening planes (16 B / 32 B stage 1 -> 64 B stage 2 -> 256 B full row), 16-row SIMD kernels (ARM64 NEON and x86-64 AVX2), reduced-team-safe OpenMP merging, and pure-core Lean 4.37.0 soundness and specification-contract proofs (57 audited theorems, zero sorry, zero native_decide, standard axioms only). Evaluated across 2.47M ChEMBL 35 molecules (Morgan radius 2, Bemis-Murcko scaffold holdout, and dense RDKit topological fingerprints; 141,500 headline calls with zero exactness mismatches) and a 50,000-row cache-resident AVX2 comparison against chemfp 5.2, reporting both sparse speedups (up to 15.1x on ARM64 NEON and 13.5x on x86-64 AVX2) and negative regimes (dense RDKit topological slowdowns, adaptive width-selector non-demonstration, and cold 4-thread 50k OpenMP overhead).",
+  "creators": [
+    {
+      "name": "Crick, Keven",
+      "affiliation": "Independent Researcher",
+      "orcid": "0009-0005-1705-5205"
+    }
+  ],
+  "keywords": [
+    "Tanimoto similarity search",
+    "cheminformatics",
+    "exact similarity search",
+    "XOR folding",
+    "SIMD",
+    "AVX2",
+    "ARM64 NEON",
+    "Lean 4",
+    "formal verification"
+  ],
+  "license": "mit",
+  "access_right": "open"
+}

@@ -1,0 +1,76 @@
+\begin{thebibliography}{10}
+
+\bibitem{baldi2008xor}
+Pierre Baldi, Daniel~S. Hirschberg, and Ramzi Nasr.
+\newblock Speeding up chemical database searches using a proximity filter based
+  on the logical exclusive {OR}.
+\newblock {\em Journal of Chemical Information and Modeling}, 48(7):1367--1378,
+  2008.
+
+\bibitem{bemis1996frameworks}
+Guy~W. Bemis and Mark~A. Murcko.
+\newblock The properties of known drugs. 1. molecular frameworks.
+\newblock {\em Journal of Medicinal Chemistry}, 39(15):2887--2893, 1996.
+
+\bibitem{dalke2019chemfp}
+Andrew Dalke.
+\newblock The \texttt{chemfp} project.
+\newblock {\em Journal of Cheminformatics}, 11(1):76, 2019.
+
+\bibitem{moura2021lean4}
+Leonardo de~Moura and Sebastian Ullrich.
+\newblock The {L}ean 4 theorem prover and programming language.
+\newblock In {\em Automated Deduction -- CADE 28}, volume 12699 of {\em Lecture
+  Notes in Computer Science}, pages 625--635. Springer, 2021.
+
+\bibitem{chembl35dataset}
+{EMBL-EBI ChEMBL Team}.
+\newblock {ChEMBL} database release 35 (\texttt{chembl\_35}).
+\newblock EMBL-EBI, CC BY-SA 3.0 Unported,
+  \url{https://doi.org/10.6019/CHEMBL.database.35}, 2024.
+
+\bibitem{kristensen2010tree}
+Thomas~G. Kristensen, Jesper Nielsen, and Christian N.~S. Pedersen.
+\newblock A tree-based method for the rapid screening of chemical fingerprints.
+\newblock {\em Algorithms for Molecular Biology}, 5(1):9, 2010.
+
+\bibitem{mula2018popcount}
+Wojciech Mu{\l}a, Nathan Kurz, and Daniel Lemire.
+\newblock Faster population counts using {AVX2} instructions.
+\newblock {\em The Computer Journal}, 61(1):111--120, 2018.
+
+\bibitem{nasr2010hashing}
+Ramzi Nasr, Daniel~S. Hirschberg, and Pierre Baldi.
+\newblock Hashing algorithms and data structures for rapid searches of
+  fingerprint vectors.
+\newblock {\em Journal of Chemical Information and Modeling}, 50(8):1358--1368,
+  2010.
+
+\bibitem{nvmolkit2026v080}
+{NVIDIA BioNeMo Contributors}.
+\newblock {nvMolKit} v0.8.0: {GPU}-accelerated cheminformatics
+  (\texttt{FingerprintSearchIndex}).
+\newblock \url{https://github.com/NVIDIA-BioNeMo/nvMolKit/releases/tag/v0.8.0},
+  December 2026.
+
+\bibitem{rogers2010ecfp}
+David Rogers and Mathew Hahn.
+\newblock Extended-connectivity fingerprints.
+\newblock {\em Journal of Chemical Information and Modeling}, 50(5):742--754,
+  2010.
+
+\bibitem{swamidass2007bounds}
+S.~Joshua Swamidass and Pierre Baldi.
+\newblock Bounds and algorithms for fast exact searches of chemical
+  fingerprints in linear and sublinear time.
+\newblock {\em Journal of Chemical Information and Modeling}, 47(2):302--317,
+  2007.
+
+\bibitem{zdrazil2024chembl}
+Barbara Zdrazil, Eloy F{\'e}lix, Fiona M.~I. Hunter, Emma~Jayne Manners, James
+  Blackshaw, Sybilla Corbett, et~al.
+\newblock The {ChEMBL} database in 2023: a drug discovery platform spanning
+  multiple bioactivity data types and time periods.
+\newblock {\em Nucleic Acids Research}, 52(D1):D1180--D1192, 2024.
+
+\end{thebibliography}
