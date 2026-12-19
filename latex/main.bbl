@@ -29,6 +29,12 @@ Leonardo de~Moura and Sebastian Ullrich.
 \newblock EMBL-EBI, CC BY-SA 3.0 Unported,
   \url{https://doi.org/10.6019/CHEMBL.database.35}, 2024.
 
+\bibitem{haque2011anatomy}
+Imran~S. Haque, Vijay~S. Pande, and W.~Patrick Walters.
+\newblock Anatomy of high-performance {2D} similarity calculations.
+\newblock {\em Journal of Chemical Information and Modeling}, 51(9):2345--2351,
+  2011.
+
 \bibitem{kristensen2010tree}
 Thomas~G. Kristensen, Jesper Nielsen, and Christian N.~S. Pedersen.
 \newblock A tree-based method for the rapid screening of chemical fingerprints.
@@ -52,6 +58,15 @@ Ramzi Nasr, Daniel~S. Hirschberg, and Pierre Baldi.
   (\texttt{FingerprintSearchIndex}).
 \newblock \url{https://github.com/NVIDIA-BioNeMo/nvMolKit/releases/tag/v0.8.0},
   December 2026.
+
+\bibitem{peng2021fpga}
+Hongwu Peng, Shiyang Chen, Zhepeng Wang, Junhuan Yang, Scott~A. Weitze, Tong
+  Geng, Ang Li, Jinbo Bi, Minghu Song, Weiwen Jiang, Hang Liu, and Caiwen Ding.
+\newblock Optimizing {FPGA}-based accelerator design for large-scale molecular
+  similarity search.
+\newblock In {\em IEEE/ACM International Conference on Computer Aided Design
+  (ICCAD)}, 2021.
+\newblock \href{https://arxiv.org/abs/2109.06355}{arXiv:2109.06355}.
 
 \bibitem{rogers2010ecfp}
 David Rogers and Mathew Hahn.

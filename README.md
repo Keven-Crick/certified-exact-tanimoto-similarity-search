@@ -22,6 +22,14 @@
 
 ---
 
+## Additional Related Work
+
+- **Peng et al.**, *Optimizing FPGA-based Accelerator Design for Large-Scale Molecular Similarity Search* (ICCAD 2021, [`arXiv:2109.06355`](https://arxiv.org/abs/2109.06355)): exact molecular similarity search on FPGAs using BitBound pruning with fingerprint folding.
+- **Haque, Pande & Walters**, *Anatomy of High-Performance 2D Similarity Calculations*, J. Chem. Inf. Model. 51(9), 2011 ([`doi:10.1021/ci200235e`](https://doi.org/10.1021/ci200235e)): high-performance 2D similarity kernels including SIMD popcount.
+- **Nasr, Hirschberg & Baldi** (J. Chem. Inf. Model. 50(8), 2010, [`doi:10.1021/ci100132g`](https://doi.org/10.1021/ci100132g)) use hashed mod-`M` count signatures, not XOR folding; XOR-fold lower bounds are due to Baldi, Hirschberg & Nasr (2008).
+
+Priority is unassessed.
+
 ## One-Command Offline Verification
 
 ```sh
